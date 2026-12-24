@@ -13,11 +13,11 @@ const UI = {
   es: { env: 'Sobre', open: 'Abrir', day: 'Día', month: 'Mes', year: 'Año', number: 'Un número', text: 'Su respuesta', blank: 'Elijan', pickAll: 'Elijan una opción en cada espacio.', by: 'Foto', pick: 'Elijan una fecha completa.',
     scan: 'Esta página se abre con el sticker', scan2: 'Acerquen la parte de arriba del teléfono al sticker que está detrás de la polaroid y toquen el enlace que aparece.',
     badLink: 'El enlace parece incompleto. Escaneen el sticker otra vez.', offline: 'No se pudo cargar. Revisen la conexión a internet e intenten otra vez.', retry: 'Intentar otra vez',
-    photo: 'Aquí va una foto', video: 'Aquí va un video', play: 'Ver video', loading: 'Cargando', failed: 'No se pudo cargar. Toquen para intentar otra vez.', again: 'Volver a ver la pregunta' },
+    photo: 'Aquí va una foto', video: 'Aquí va un video', play: 'Ver video', tap: 'Toquen para revelar', loading: 'Cargando', failed: 'No se pudo cargar. Toquen para intentar otra vez.', again: 'Volver a ver la pregunta' },
   en: { env: 'Envelope', open: 'Open', day: 'Day', month: 'Month', year: 'Year', number: 'A number', text: 'Your answer', blank: 'Choose', pickAll: 'Please choose an option for each blank.', by: 'Photo', pick: 'Please choose a full date.',
     scan: 'This page opens with the sticker', scan2: 'Hold the top of your phone against the sticker on the back of the polaroid and tap the link that appears.',
     badLink: 'This link looks incomplete. Please scan the sticker again.', offline: 'This could not load. Check your internet connection and try again.', retry: 'Try again',
-    photo: 'A photo goes here', video: 'A video goes here', play: 'Play video', loading: 'Loading', failed: 'This could not load. Tap to try again.', again: 'See the question again' },
+    photo: 'A photo goes here', video: 'A video goes here', play: 'Play video', tap: 'Tap to reveal', loading: 'Loading', failed: 'This could not load. Tap to try again.', again: 'See the question again' },
 };
 const MONTHS = {
   es: ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'],
@@ -25,7 +25,7 @@ const MONTHS = {
 };
 let lang = store.get('lang') === 'en' ? 'en' : 'es';
 let data, gate, content, mediaKey, token, problem, misses = 0, busy = false, form = {};
-const urls = new Map();
+const urls = new Map(), revealed = new Set();
 const t = (v) => (v && typeof v === 'object' ? v[lang] : v) || '';
 const ui = (k) => UI[lang][k];
 
@@ -92,8 +92,7 @@ function photo(id, type, w, h, alt) {
 const credit = (c, label = ui('by')) => el('small', {}, `${label}: `, el('a', { href: c.url, target: '_blank', rel: 'noopener' }, c.by), `, ${c.license}`);
 
 // A silent, looping video with no controls that moves by itself, like a newspaper photo in
-// Harry Potter. Phones in Low Power Mode hold every video until the page is touched, so the
-// first touch anywhere starts whichever videos are on screen.
+// Harry Potter. It starts with the tap that reveals it, which phones allow even in Low Power Mode.
 const playing = new IntersectionObserver((entries) => {
   for (const { target, isIntersecting } of entries) if (isIntersecting) target.start(); else target.stop();
 }, { threshold: 0.1 });
@@ -105,10 +104,10 @@ function moving(m) {
       const poster = m.poster ? await loadMedia(m.poster, 'image/jpeg') : null;
       if (poster) frame.replaceChildren(el('img', { src: poster, alt: t(m.caption) }));
       const src = await loadMedia(m.id, m.type);
-      // iPhones only autoplay a video that was marked muted and inline before it got its source.
-      const v = el('video', { muted: true, autoplay: true, loop: true, playsinline: true, 'webkit-playsinline': true, preload: 'auto', poster, 'aria-label': t(m.caption) });
+      // iPhones only play a video in the page if it was marked muted and inline before it got its source.
+      const v = el('video', { muted: true, loop: true, playsinline: true, 'webkit-playsinline': true, preload: 'auto', poster, 'aria-label': t(m.caption) });
       v.muted = v.defaultMuted = true;
-      v.start = () => { v.onScreen = true; v.play().catch(() => {}); };
+      v.start = () => { v.onScreen = true; if (revealed.has(m.id)) v.play().catch(() => {}); };
       v.stop = () => { v.onScreen = false; v.pause(); };
       v.src = src;
       frame.replaceChildren(v);
@@ -118,7 +117,7 @@ function moving(m) {
   seen.observe(frame);
   return frame;
 }
-const resume = () => document.querySelectorAll('.frame video').forEach((v) => { if (v.onScreen && v.paused) v.play().catch(() => {}); });
+const resume = () => document.querySelectorAll('.frame video').forEach((v) => { if (v.onScreen && v.paused && v.closest('.shown')) v.play().catch(() => {}); });
 for (const type of ['touchend', 'click', 'visibilitychange']) document.addEventListener(type, resume, { passive: true });
 
 // The numbered drawings in "How it works".
@@ -128,11 +127,24 @@ function step(s, i) {
   return el('li', {}, el('span', { class: 'num', 'aria-hidden': 'true' }, String(i + 1)), art, el('p', {}, t(s)));
 }
 
+// Photos and videos start dark and undeveloped; a tap develops them.
+function reveal(m, frame) {
+  if (revealed.has(m.id)) return el('div', { class: 'reveal shown' }, frame);
+  const cover = el('button', { class: 'cover', type: 'button', 'aria-label': `${ui('tap')}: ${t(m.caption)}`, onclick: () => {
+    revealed.add(m.id);
+    wrap.classList.add('shown');
+    cover.remove();
+    frame.querySelector('video')?.start();
+  } }, el('span', {}, ui('tap')));
+  const wrap = el('div', { class: 'reveal' }, frame, cover);
+  return wrap;
+}
+
 function figure(m) {
   const caption = el('figcaption', {}, t(m.caption), m.credit ? credit(m.credit) : null);
   if (!m.id) return el('figure', {}, el('div', { class: 'frame' }, el('div', { class: 'empty' }, ui(m.kind))), caption);
-  if (m.kind === 'photo') return el('figure', {}, photo(m.id, m.type, m.w, m.h, t(m.caption)), caption);
-  if (!m.player) return el('figure', {}, moving(m), caption);
+  if (m.kind === 'photo') return el('figure', {}, reveal(m, photo(m.id, m.type, m.w, m.h, t(m.caption))), caption);
+  if (!m.player) return el('figure', {}, reveal(m, moving(m)), caption);
   const frame = m.poster ? photo(m.poster, 'image/jpeg', m.w, m.h, '') : el('div', { class: 'frame' });
   const play = el('button', { class: 'btn play', type: 'button', onclick: async () => {
     play.disabled = true;
