@@ -92,19 +92,13 @@ function photo(id, type, w, h, alt) {
 const credit = (c, label = ui('by')) => el('small', {}, `${label}: `, el('a', { href: c.url, target: '_blank', rel: 'noopener' }, c.by), `, ${c.license}`);
 
 // A silent, looping video with no controls that moves by itself, like a newspaper photo in
-// Harry Potter. Phones in Low Power Mode refuse to start any video without a tap, so there
-// the same clip is shown as an animated picture, which always moves.
+// Harry Potter. Phones in Low Power Mode hold every video until the page is touched, so the
+// first touch anywhere starts whichever videos are on screen.
 const playing = new IntersectionObserver((entries) => {
-  for (const { target, isIntersecting } of entries) if (isIntersecting) target.start(); else target.pause();
+  for (const { target, isIntersecting } of entries) if (isIntersecting) target.start(); else target.stop();
 }, { threshold: 0.1 });
 function moving(m) {
   const frame = el('div', { class: 'frame', style: m.w ? `aspect-ratio:${m.w}/${m.h}` : null });
-  const picture = async () => {
-    if (!m.moving || frame.dataset.picture) return;
-    frame.dataset.picture = 'yes';
-    try { frame.replaceChildren(el('img', { src: await loadMedia(m.moving, 'image/webp'), alt: t(m.caption) })); }
-    catch { delete frame.dataset.picture; }
-  };
   frame.load = async () => {
     frame.replaceChildren(el('span', { class: 'empty' }, `${ui('loading')}…`));
     try {
@@ -114,10 +108,8 @@ function moving(m) {
       // iPhones only autoplay a video that was marked muted and inline before it got its source.
       const v = el('video', { muted: true, autoplay: true, loop: true, playsinline: true, 'webkit-playsinline': true, preload: 'auto', poster, 'aria-label': t(m.caption) });
       v.muted = v.defaultMuted = true;
-      v.start = () => {
-        v.play().catch((e) => { if (e.name === 'NotAllowedError') picture(); });
-        setTimeout(() => { if (v.isConnected && v.currentTime === 0 && document.visibilityState === 'visible') picture(); }, 2500);
-      };
+      v.start = () => { v.onScreen = true; v.play().catch(() => {}); };
+      v.stop = () => { v.onScreen = false; v.pause(); };
       v.src = src;
       frame.replaceChildren(v);
       playing.observe(v);
@@ -126,9 +118,8 @@ function moving(m) {
   seen.observe(frame);
   return frame;
 }
-document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible') document.querySelectorAll('.frame video').forEach((v) => { if (v.start) { playing.unobserve(v); playing.observe(v); } });
-});
+const resume = () => document.querySelectorAll('.frame video').forEach((v) => { if (v.onScreen && v.paused) v.play().catch(() => {}); });
+for (const type of ['touchend', 'click', 'visibilitychange']) document.addEventListener(type, resume, { passive: true });
 
 // The numbered drawings in "How it works".
 function step(s, i) {
