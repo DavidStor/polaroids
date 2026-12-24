@@ -56,3 +56,4 @@ figcaption small{display:block;font:14px/1.4 Figtree,system-ui,sans-serif;color:
 small a{color:inherit}
 .credit{margin:0;font-size:14px}
 .credit small{font-size:14px}
+figure .frame[style]{min-height:0}

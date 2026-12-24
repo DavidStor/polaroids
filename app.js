@@ -93,10 +93,37 @@ function photo(id, type, w, h, alt) {
 
 const credit = (c, label = ui('by')) => el('small', {}, `${label}: `, el('a', { href: c.url, target: '_blank', rel: 'noopener' }, c.by), `, ${c.license}`);
 
+// A silent, looping video with no controls that moves by itself, like a newspaper photo in
+// Harry Potter. It pauses off screen, and a tap pauses it or starts it if the phone blocked autoplay.
+const playing = new IntersectionObserver((entries) => {
+  for (const { target: v, isIntersecting } of entries) {
+    if (isIntersecting && !v.stopped) v.play().catch(() => {}); else v.pause();
+  }
+}, { threshold: 0.2 });
+function moving(m) {
+  const frame = el('div', { class: 'frame', style: m.w ? `aspect-ratio:${m.w}/${m.h}` : null });
+  frame.load = async () => {
+    frame.replaceChildren(el('span', { class: 'empty' }, `${ui('loading')}…`));
+    try {
+      const poster = m.poster ? await loadMedia(m.poster, 'image/jpeg') : null;
+      if (poster) frame.replaceChildren(el('img', { src: poster, alt: t(m.caption) }));
+      const v = el('video', { src: await loadMedia(m.id, m.type), poster, loop: true, playsinline: true, 'aria-label': t(m.caption),
+        onclick: () => { v.stopped = !v.paused; if (v.paused) v.play().catch(() => {}); else v.pause(); } });
+      v.muted = true;
+      v.stopped = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      frame.replaceChildren(v);
+      playing.observe(v);
+    } catch { frame.replaceChildren(el('button', { class: 'btn', type: 'button', onclick: frame.load }, ui('failed'))); }
+  };
+  seen.observe(frame);
+  return frame;
+}
+
 function figure(m) {
   const caption = el('figcaption', {}, t(m.caption), m.credit ? credit(m.credit) : null);
   if (!m.id) return el('figure', {}, el('div', { class: 'frame' }, el('div', { class: 'empty' }, ui(m.kind))), caption);
   if (m.kind === 'photo') return el('figure', {}, photo(m.id, m.type, m.w, m.h, t(m.caption)), caption);
+  if (!m.player) return el('figure', {}, moving(m), caption);
   const frame = m.poster ? photo(m.poster, 'image/jpeg', m.w, m.h, '') : el('div', { class: 'frame' });
   const play = el('button', { class: 'btn play', type: 'button', onclick: async () => {
     play.disabled = true;
@@ -196,7 +223,8 @@ function render() {
   let pol = $('.polaroid');
   if (!pol) {
     pol = el('div', { class: 'polaroid' }, el('div', { class: 'pic' }), el('div', { class: 'caption' }));
-    pol.firstChild.innerHTML = gate.scene;
+    if (gate.photo) pol.firstChild.append(el('img', { src: gate.photo, alt: t(gate.caption) }));
+    else pol.firstChild.innerHTML = gate.scene;
   }
   pol.lastChild.textContent = t(gate.caption);
   if (main.firstElementChild !== pol) main.replaceChildren(pol);
