@@ -293,9 +293,13 @@ async function start() {
   token = location.hash.slice(1);
   if (!page || !token) { problem = 'scan2'; return render(); }
   try {
-    const res = await fetch(`${base}data/${page}.json`, { cache: 'no-cache' });
+    // The query skips old copies that GitHub Pages keeps for ten minutes after an update.
+    const res = await fetch(`${base}data/${page}.json?${Date.now()}`, { cache: 'no-store' });
     if (!res.ok) throw new Error(res.status);
     data = await res.json();
+    // An old copy of this page loads itself again, once, to get the current one.
+    const mine = new URL(import.meta.url).search.slice(1);
+    if (data.ver && mine && data.ver !== mine && location.search !== `?${data.ver}`) return location.replace(`${location.pathname}?${data.ver}${location.hash}`);
   } catch { problem = 'offline'; return render(); }
   try { gate = await unlock(data.gate, token); } catch { problem = 'badLink'; return render(); }
   const saved = store.get(`answer-${page}`);
