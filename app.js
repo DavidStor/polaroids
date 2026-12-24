@@ -10,12 +10,12 @@ const store = {
   del(k) { try { localStorage.removeItem(k); } catch {} },
 };
 const UI = {
-  es: { env: 'Sobre', open: 'Abrir', day: 'Día', month: 'Mes', year: 'Año', number: 'Un número', pick: 'Elijan una fecha completa.',
+  es: { env: 'Sobre', open: 'Abrir', day: 'Día', month: 'Mes', year: 'Año', number: 'Un número', text: 'Su respuesta', blank: 'Elijan', pickAll: 'Elijan una opción en cada espacio.', by: 'Foto', pick: 'Elijan una fecha completa.',
     scan: 'Esta página se abre con el sticker', scan2: 'Acerquen la parte de arriba del teléfono al sticker que está detrás de la polaroid y toquen el enlace que aparece.',
     badLink: 'El enlace parece incompleto. Escaneen el sticker otra vez.', offline: 'No se pudo cargar. Revisen la conexión a internet e intenten otra vez.', retry: 'Intentar otra vez',
     photo: 'Aquí va una foto', video: 'Aquí va un video', play: 'Ver video', loading: 'Cargando', failed: 'No se pudo cargar. Toquen para intentar otra vez.', again: 'Volver a ver la pregunta',
     draft: 'Borrador: los textos, las fotos y los videos todavía van a cambiar.' },
-  en: { env: 'Envelope', open: 'Open', day: 'Day', month: 'Month', year: 'Year', number: 'A number', pick: 'Please choose a full date.',
+  en: { env: 'Envelope', open: 'Open', day: 'Day', month: 'Month', year: 'Year', number: 'A number', text: 'Your answer', blank: 'Choose', pickAll: 'Please choose an option for each blank.', by: 'Photo', pick: 'Please choose a full date.',
     scan: 'This page opens with the sticker', scan2: 'Hold the top of your phone against the sticker on the back of the polaroid and tap the link that appears.',
     badLink: 'This link looks incomplete. Please scan the sticker again.', offline: 'This could not load. Check your internet connection and try again.', retry: 'Try again',
     photo: 'A photo goes here', video: 'A video goes here', play: 'Play video', loading: 'Loading', failed: 'This could not load. Tap to try again.', again: 'See the question again',
@@ -42,11 +42,18 @@ function el(tag, attrs = {}, ...kids) {
   return n;
 }
 const bytes = (b64) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+// Must match norm() in build.mjs.
+const norm = (x) => x.toLowerCase().normalize('NFD').replace(/[^\p{L}\p{N}|-]/gu, '');
 async function unlock(box, secret) {
   const raw = await crypto.subtle.importKey('raw', new TextEncoder().encode(secret), 'PBKDF2', false, ['deriveKey']);
   const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: bytes(box.salt), iterations: box.iter }, raw, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
-  const out = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: bytes(box.iv) }, key, bytes(box.ct));
-  return JSON.parse(new TextDecoder().decode(out));
+  for (const { iv, ct } of box.boxes || [box]) {
+    try {
+      const out = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: bytes(iv) }, key, bytes(ct));
+      return JSON.parse(new TextDecoder().decode(out));
+    } catch {}
+  }
+  throw new Error('locked');
 }
 
 async function loadMedia(id, type, onProgress) {
@@ -84,8 +91,10 @@ function photo(id, type, w, h, alt) {
   return frame;
 }
 
+const credit = (c, label = ui('by')) => el('small', {}, `${label}: `, el('a', { href: c.url, target: '_blank', rel: 'noopener' }, c.by), `, ${c.license}`);
+
 function figure(m) {
-  const caption = el('figcaption', {}, t(m.caption));
+  const caption = el('figcaption', {}, t(m.caption), m.credit ? credit(m.credit) : null);
   if (!m.id) return el('figure', {}, el('div', { class: 'frame' }, el('div', { class: 'empty' }, ui(m.kind))), caption);
   if (m.kind === 'photo') return el('figure', {}, photo(m.id, m.type, m.w, m.h, t(m.caption)), caption);
   const frame = m.poster ? photo(m.poster, 'image/jpeg', m.w, m.h, '') : el('div', { class: 'frame' });
@@ -107,6 +116,20 @@ function fields(q) {
   if (q.type === 'number') return [
     el('input', { id: 'answer', inputmode: 'numeric', autocomplete: 'off', maxlength: 6, required: true, 'aria-label': ui('number'), value: form.number, oninput: keep('number') }),
     el('button', { class: 'btn', disabled: busy }, ui('open'))];
+  if (q.type === 'text') return [
+    el('input', { id: 'answer', autocomplete: 'off', autocorrect: 'off', autocapitalize: 'words', spellcheck: 'false', maxlength: 40, required: true, 'aria-label': ui('text'), value: form.text, oninput: keep('text') }),
+    el('button', { class: 'btn', disabled: busy }, ui('open'))];
+  if (q.type === 'blanks') {
+    const [first, ...rest] = t(q.text).split('___');
+    return [el('p', { class: 'q blanks' }, first, ...rest.flatMap((after, i) => {
+      const s = el('select', { id: `blank${i}`, 'aria-label': ui('blank'), onchange: keep(`blank${i}`) },
+        el('option', { value: '' }, ui('blank')), ...q.options.map((o) => el('option', { value: o.value }, t(o))));
+      s.value = form[`blank${i}`] || '';
+      return [s, after];
+    })), el('button', { class: 'btn', disabled: busy }, ui('open'))];
+  }
+  if (q.type === 'pictures') return [el('div', { class: 'pictures' }, ...q.options.map((o, i) =>
+    el('button', { type: 'button', disabled: busy, onclick: () => tryAnswer(String(i)) }, el('img', { src: o.src, alt: t(o) }))))];
   if (q.type === 'date') {
     const pick = (k, label, opts) => {
       const s = el('select', { id: k, onchange: keep(k) }, el('option', { value: '' }, '–'), ...opts.map(([v, x]) => el('option', { value: v }, x)));
@@ -128,6 +151,12 @@ function submit(e) {
   e.preventDefault();
   const q = gate.question;
   if (q.type === 'number') tryAnswer((form.number || '').replace(/\D/g, ''));
+  if (q.type === 'text') tryAnswer(form.text || '');
+  if (q.type === 'blanks') {
+    const picks = t(q.text).split('___').slice(1).map((_, i) => form[`blank${i}`]);
+    if (!picks.every(Boolean)) { $('.hint').textContent = ui('pickAll'); return; }
+    tryAnswer(picks.join('|'));
+  }
   if (q.type === 'date') {
     if (!form.day || !form.month || !form.year) { $('.hint').textContent = ui('pick'); return; }
     tryAnswer(`${form.year}-${form.month}-${form.day}`);
@@ -138,7 +167,7 @@ async function tryAnswer(answer, quiet) {
   if (busy) return;
   busy = true;
   try {
-    const c = await unlock(data.body, `${token}|${answer}`);
+    const c = await unlock(data.body, `${token}|${norm(answer)}`);
     mediaKey = await crypto.subtle.importKey('raw', bytes(c.mediaKey), 'AES-GCM', false, ['decrypt']);
     content = c;
     store.set(`answer-${page}`, answer);
@@ -176,7 +205,7 @@ function render() {
   if (!content) {
     const q = gate.question;
     const hint = misses ? t(q.hints[Math.min(misses, q.hints.length) - 1]) : '';
-    main.append(el('div', { class: 'gate' }, el('p', { class: 'q' }, t(q.text)), el('form', { onsubmit: submit }, ...fields(q)), el('p', { class: 'hint', role: 'status' }, hint)));
+    main.append(el('div', { class: 'gate' }, q.type === 'blanks' ? null : el('p', { class: 'q' }, t(q.text)), el('form', { onsubmit: submit }, ...fields(q)), el('p', { class: 'hint', role: 'status' }, hint)));
     return;
   }
   void pol.offsetWidth; // start from the undeveloped look so the photo "develops"
@@ -187,6 +216,7 @@ function render() {
     ...content.sections.map((s) => el('section', {}, s.h ? el('h2', {}, t(s.h)) : null, ...(t(s.p) || []).map((x) => el('p', {}, x)),
       s.media?.length ? el('div', { class: 'media' }, ...s.media.map(figure)) : null)),
     el('p', { class: 'note' }, t(content.next)),
+    ...(content.credits || []).map((c) => el('p', { class: 'credit' }, credit(c, t(c.label)))),
     el('button', { class: 'again', type: 'button', onclick: () => { store.del(`answer-${page}`); location.reload(); } }, ui('again')),
   ].filter(Boolean));
 }
