@@ -13,13 +13,11 @@ const UI = {
   es: { env: 'Sobre', open: 'Abrir', day: 'Día', month: 'Mes', year: 'Año', number: 'Un número', text: 'Su respuesta', blank: 'Elijan', pickAll: 'Elijan una opción en cada espacio.', by: 'Foto', pick: 'Elijan una fecha completa.',
     scan: 'Esta página se abre con el sticker', scan2: 'Acerquen la parte de arriba del teléfono al sticker que está detrás de la polaroid y toquen el enlace que aparece.',
     badLink: 'El enlace parece incompleto. Escaneen el sticker otra vez.', offline: 'No se pudo cargar. Revisen la conexión a internet e intenten otra vez.', retry: 'Intentar otra vez',
-    photo: 'Aquí va una foto', video: 'Aquí va un video', play: 'Ver video', loading: 'Cargando', failed: 'No se pudo cargar. Toquen para intentar otra vez.', again: 'Volver a ver la pregunta',
-    draft: 'Borrador: los textos, las fotos y los videos todavía van a cambiar.' },
+    photo: 'Aquí va una foto', video: 'Aquí va un video', play: 'Ver video', loading: 'Cargando', failed: 'No se pudo cargar. Toquen para intentar otra vez.', again: 'Volver a ver la pregunta' },
   en: { env: 'Envelope', open: 'Open', day: 'Day', month: 'Month', year: 'Year', number: 'A number', text: 'Your answer', blank: 'Choose', pickAll: 'Please choose an option for each blank.', by: 'Photo', pick: 'Please choose a full date.',
     scan: 'This page opens with the sticker', scan2: 'Hold the top of your phone against the sticker on the back of the polaroid and tap the link that appears.',
     badLink: 'This link looks incomplete. Please scan the sticker again.', offline: 'This could not load. Check your internet connection and try again.', retry: 'Try again',
-    photo: 'A photo goes here', video: 'A video goes here', play: 'Play video', loading: 'Loading', failed: 'This could not load. Tap to try again.', again: 'See the question again',
-    draft: 'Draft: the text, photos and videos will still change.' },
+    photo: 'A photo goes here', video: 'A video goes here', play: 'Play video', loading: 'Loading', failed: 'This could not load. Tap to try again.', again: 'See the question again' },
 };
 const MONTHS = {
   es: ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'],
@@ -94,29 +92,49 @@ function photo(id, type, w, h, alt) {
 const credit = (c, label = ui('by')) => el('small', {}, `${label}: `, el('a', { href: c.url, target: '_blank', rel: 'noopener' }, c.by), `, ${c.license}`);
 
 // A silent, looping video with no controls that moves by itself, like a newspaper photo in
-// Harry Potter. It pauses off screen, and a tap pauses it or starts it if the phone blocked autoplay.
+// Harry Potter. Phones in Low Power Mode refuse to start any video without a tap, so there
+// the same clip is shown as an animated picture, which always moves.
 const playing = new IntersectionObserver((entries) => {
-  for (const { target: v, isIntersecting } of entries) {
-    if (isIntersecting && !v.stopped) v.play().catch(() => {}); else v.pause();
-  }
-}, { threshold: 0.2 });
+  for (const { target, isIntersecting } of entries) if (isIntersecting) target.start(); else target.pause();
+}, { threshold: 0.1 });
 function moving(m) {
   const frame = el('div', { class: 'frame', style: m.w ? `aspect-ratio:${m.w}/${m.h}` : null });
+  const picture = async () => {
+    if (!m.moving || frame.dataset.picture) return;
+    frame.dataset.picture = 'yes';
+    try { frame.replaceChildren(el('img', { src: await loadMedia(m.moving, 'image/webp'), alt: t(m.caption) })); }
+    catch { delete frame.dataset.picture; }
+  };
   frame.load = async () => {
     frame.replaceChildren(el('span', { class: 'empty' }, `${ui('loading')}…`));
     try {
       const poster = m.poster ? await loadMedia(m.poster, 'image/jpeg') : null;
       if (poster) frame.replaceChildren(el('img', { src: poster, alt: t(m.caption) }));
-      const v = el('video', { src: await loadMedia(m.id, m.type), poster, loop: true, playsinline: true, 'aria-label': t(m.caption),
-        onclick: () => { v.stopped = !v.paused; if (v.paused) v.play().catch(() => {}); else v.pause(); } });
-      v.muted = true;
-      v.stopped = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const src = await loadMedia(m.id, m.type);
+      // iPhones only autoplay a video that was marked muted and inline before it got its source.
+      const v = el('video', { muted: true, autoplay: true, loop: true, playsinline: true, 'webkit-playsinline': true, preload: 'auto', poster, 'aria-label': t(m.caption) });
+      v.muted = v.defaultMuted = true;
+      v.start = () => {
+        v.play().catch((e) => { if (e.name === 'NotAllowedError') picture(); });
+        setTimeout(() => { if (v.isConnected && v.currentTime === 0 && document.visibilityState === 'visible') picture(); }, 2500);
+      };
+      v.src = src;
       frame.replaceChildren(v);
       playing.observe(v);
     } catch { frame.replaceChildren(el('button', { class: 'btn', type: 'button', onclick: frame.load }, ui('failed'))); }
   };
   seen.observe(frame);
   return frame;
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') document.querySelectorAll('.frame video').forEach((v) => { if (v.start) { playing.unobserve(v); playing.observe(v); } });
+});
+
+// The numbered drawings in "How it works".
+function step(s, i) {
+  const art = el('div', { class: 'art' });
+  art.innerHTML = s.art;
+  return el('li', {}, el('span', { class: 'num', 'aria-hidden': 'true' }, String(i + 1)), art, el('p', {}, t(s)));
 }
 
 function figure(m) {
@@ -239,9 +257,9 @@ function render() {
   void pol.offsetWidth; // start from the undeveloped look so the photo "develops"
   document.body.classList.add('open');
   main.append(...[
-    content.draft ? el('p', { class: 'draft' }, ui('draft')) : null,
     el('h1', {}, t(gate.title)),
     ...content.sections.map((s) => el('section', {}, s.h ? el('h2', {}, t(s.h)) : null, ...(t(s.p) || []).map((x) => el('p', {}, x)),
+      s.steps ? el('ol', { class: 'manual' }, ...s.steps.map(step)) : null,
       s.media?.length ? el('div', { class: 'media' }, ...s.media.map(figure)) : null)),
     el('p', { class: 'note' }, t(content.next)),
     ...(content.credits || []).map((c) => el('p', { class: 'credit' }, credit(c, t(c.label)))),
