@@ -13,11 +13,11 @@ const UI = {
   es: { env: 'Sobre', open: 'Abrir', day: 'Día', month: 'Mes', year: 'Año', number: 'Un número', text: 'Su respuesta', blank: 'Elijan', pickAll: 'Elijan una opción en cada espacio.', by: 'Foto', pick: 'Elijan una fecha completa.',
     scan: 'Esta página se abre con el sticker', scan2: 'Acerquen la parte de arriba del teléfono al sticker que está detrás de la polaroid y toquen el enlace que aparece.',
     badLink: 'El enlace parece incompleto. Escaneen el sticker otra vez.', offline: 'No se pudo cargar. Revisen la conexión a internet e intenten otra vez.', retry: 'Intentar otra vez',
-    photo: 'Aquí va una foto', video: 'Aquí va un video', play: 'Ver video', tap: 'Toquen para revelar', loading: 'Cargando', failed: 'No se pudo cargar. Toquen para intentar otra vez.', again: 'Volver a ver la pregunta' },
+    photo: 'Aquí va una foto', video: 'Aquí va un video', play: 'Ver video', us: 'Caro y David', like: 'Me gusta', tap: 'Toquen para revelar', loading: 'Cargando', failed: 'No se pudo cargar. Toquen para intentar otra vez.', again: 'Volver a ver la pregunta' },
   en: { env: 'Envelope', open: 'Open', day: 'Day', month: 'Month', year: 'Year', number: 'A number', text: 'Your answer', blank: 'Choose', pickAll: 'Please choose an option for each blank.', by: 'Photo', pick: 'Please choose a full date.',
     scan: 'This page opens with the sticker', scan2: 'Hold the top of your phone against the sticker on the back of the polaroid and tap the link that appears.',
     badLink: 'This link looks incomplete. Please scan the sticker again.', offline: 'This could not load. Check your internet connection and try again.', retry: 'Try again',
-    photo: 'A photo goes here', video: 'A video goes here', play: 'Play video', tap: 'Tap to reveal', loading: 'Loading', failed: 'This could not load. Tap to try again.', again: 'See the question again' },
+    photo: 'A photo goes here', video: 'A video goes here', play: 'Play video', us: 'Caro and David', like: 'Like', tap: 'Tap to reveal', loading: 'Loading', failed: 'This could not load. Tap to try again.', again: 'See the question again' },
 };
 const MONTHS = {
   es: ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'],
@@ -25,7 +25,7 @@ const MONTHS = {
 };
 let lang = store.get('lang') === 'en' ? 'en' : 'es';
 let data, gate, content, mediaKey, token, problem, misses = 0, busy = false, form = {};
-const urls = new Map(), revealed = new Set();
+const urls = new Map(), revealed = new Set(), liked = new Set();
 const t = (v) => (v && typeof v === 'object' ? v[lang] : v) || '';
 const ui = (k) => UI[lang][k];
 
@@ -140,7 +140,25 @@ function reveal(m, frame) {
   return wrap;
 }
 
+// A photo or video shown as an Instagram post.
+const icon = (d, cls = '') => `<svg viewBox="0 0 24 24" class="${cls}" aria-hidden="true"><path d="${d}"/></svg>`;
+const HEART = 'M12 20.5C5 15.5 2.5 12.3 2.5 8.7A4.9 4.9 0 0 1 12 6.7a4.9 4.9 0 0 1 9.5 2c0 3.6-2.5 6.8-9.5 11.8z';
+function post(m, picture) {
+  const head = el('div', { class: 'who' }), bar = el('div', { class: 'bar' });
+  head.innerHTML = `<i>${icon(HEART)}</i>`;
+  head.append(el('span', {}, el('b', {}, ui('us')), t(gate.caption)));
+  const like = el('button', { type: 'button', 'aria-label': ui('like'), 'aria-pressed': String(liked.has(m.id)), onclick: () => {
+    if (!liked.delete(m.id)) liked.add(m.id);
+    like.setAttribute('aria-pressed', liked.has(m.id));
+  } });
+  like.innerHTML = icon(HEART);
+  bar.append(like);
+  bar.insertAdjacentHTML('beforeend', icon('M20.5 17.2a9.3 9.3 0 1 0-3.3 3.3l4.3 1z') + icon('M21.5 3 2.5 9.5l8 3.5zM21.5 3 14 21.5 10.5 13z') + icon('M5.5 3h13v18L12 15l-6.5 6z', 'save'));
+  return el('figure', { class: 'post' }, head, picture, bar, el('figcaption', {}, el('b', {}, ui('us')), ` ${t(m.caption)}`));
+}
+
 function figure(m) {
+  if (m.look === 'post' && m.id) return post(m, reveal(m, m.kind === 'photo' ? photo(m.id, m.type, m.w, m.h, t(m.caption)) : moving(m)));
   const caption = el('figcaption', {}, t(m.caption), m.credit ? credit(m.credit) : null);
   if (!m.id) return el('figure', {}, el('div', { class: 'frame' }, el('div', { class: 'empty' }, ui(m.kind))), caption);
   if (m.kind === 'photo') return el('figure', {}, reveal(m, photo(m.id, m.type, m.w, m.h, t(m.caption))), caption);

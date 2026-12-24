@@ -70,3 +70,18 @@ figure .frame[style]{min-height:0}
 .cover{position:absolute;inset:0;display:grid;place-items:center;width:100%;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .cover span{padding:10px 18px;border-radius:99px;background:#fff;color:#26201c;font:600 19px/1.3 Shantell,cursive;rotate:-2deg}
 .cover:focus-visible{outline-offset:-6px;outline-color:#fff}
+section>p{font-size:20px;line-height:1.55}
+h2+p{margin-top:0}
+section>p+.media{margin-top:22px}
+.post{padding:0;border-radius:14px;overflow:hidden;font-family:Figtree,system-ui,sans-serif}
+.who{display:flex;align-items:center;gap:10px;padding:10px 12px;font-size:15px;line-height:1.3}
+.who b{display:block;font-size:16px}
+.who i{display:grid;place-items:center;width:42px;height:42px;border:3px solid #fff;border-radius:50%;background:#d6336c;outline:2px solid #e8590c}
+.who i svg{width:20px;fill:#fff;stroke:none}
+.bar{display:flex;align-items:center;gap:16px;padding:2px 14px 0 4px}
+.bar svg{display:block;width:27px;fill:none;stroke:#26201c;stroke-width:1.9;stroke-linejoin:round}
+.bar .save{margin-left:auto}
+.bar button{padding:9px 10px;margin-right:-10px;border:0;background:none;cursor:pointer}
+.bar button[aria-pressed=true] svg{fill:#e0245e;stroke:#e0245e;animation:like .3s}
+@keyframes like{50%{scale:1.25}}
+.post figcaption{font:17px/1.45 Figtree,system-ui,sans-serif;padding:4px 14px 16px}
