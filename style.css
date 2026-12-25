@@ -113,3 +113,11 @@ section>p+.media{margin-top:22px}
 .city h2{position:absolute;left:18px;top:14px;margin:0;font-size:clamp(32px,9.5vw,54px)}
 /* A guessing game: the caption waits for the tap. */
 .secret:not(.shown)~figcaption{visibility:hidden}
+/* The test page. */
+.tests{list-style:none;margin:24px 0;padding:0;display:grid;gap:14px}
+.tests li{background:#fff;color:#26201c;border-radius:14px;overflow:hidden}
+.tests a{display:block;padding:14px 16px;color:inherit;text-decoration:none;font-size:20px;line-height:1.35}
+.tests a b{display:block;font-size:16px;text-decoration:underline}
+.tests li div{display:flex;justify-content:space-between;align-items:center;gap:12px;border-top:1px solid #e4dfd8;padding:4px 16px;font-size:16px;line-height:1.35}
+.tests label{flex:none;display:flex;align-items:center;gap:8px;min-height:48px;cursor:pointer}
+.tests input{flex:none;width:24px;height:24px;padding:0;accent-color:#0b3b46}

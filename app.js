@@ -13,11 +13,13 @@ const UI = {
   es: { env: 'Sobre', open: 'Abrir', day: 'Día', month: 'Mes', year: 'Año', number: 'Un número', text: 'Su respuesta', blank: 'Elijan', pickAll: 'Elijan una opción en cada espacio.', pick: 'Elijan una fecha completa.',
     scan: 'Esta página se abre con el sticker', scan2: 'Acerquen la parte de arriba del teléfono al sticker que está detrás de la polaroid y toquen el enlace que aparece.',
     badLink: 'El enlace parece incompleto. Escaneen el sticker otra vez.', offline: 'No se pudo cargar. Revisen la conexión a internet e intenten otra vez.', retry: 'Intentar otra vez',
-    photo: 'Aquí va una foto', video: 'Aquí va un video', play: 'Ver video', us: 'Caro y David', like: 'Me gusta', tap: 'Toquen para revelar', frost: 'Toquen para descongelar', loading: 'Cargando', failed: 'No se pudo cargar. Toquen para intentar otra vez.', again: 'Volver a ver la pregunta' },
+    photo: 'Aquí va una foto', video: 'Aquí va un video', play: 'Ver video', us: 'Caro y David', like: 'Me gusta', tap: 'Toquen para revelar', frost: 'Toquen para descongelar', loading: 'Cargando', failed: 'No se pudo cargar. Toquen para intentar otra vez.', again: 'Volver a ver la pregunta',
+    test: 'Página de prueba', test2: 'Toquen un sobre para abrirlo y vuelvan atrás para elegir otro. Marquen los que ya revisaron.', answer: 'Respuesta', checked: 'Revisado', forget: 'Borrar las respuestas guardadas', forgot: 'Listo. Todos los sobres vuelven a hacer su pregunta.' },
   en: { env: 'Envelope', open: 'Open', day: 'Day', month: 'Month', year: 'Year', number: 'A number', text: 'Your answer', blank: 'Choose', pickAll: 'Please choose an option for each blank.', pick: 'Please choose a full date.',
     scan: 'This page opens with the sticker', scan2: 'Hold the top of your phone against the sticker on the back of the polaroid and tap the link that appears.',
     badLink: 'This link looks incomplete. Please scan the sticker again.', offline: 'This could not load. Check your internet connection and try again.', retry: 'Try again',
-    photo: 'A photo goes here', video: 'A video goes here', play: 'Play video', us: 'Caro and David', like: 'Like', tap: 'Tap to reveal', frost: 'Tap to defrost', loading: 'Loading', failed: 'This could not load. Tap to try again.', again: 'See the question again' },
+    photo: 'A photo goes here', video: 'A video goes here', play: 'Play video', us: 'Caro and David', like: 'Like', tap: 'Tap to reveal', frost: 'Tap to defrost', loading: 'Loading', failed: 'This could not load. Tap to try again.', again: 'See the question again',
+    test: 'Test page', test2: 'Tap an envelope to open it, then go back to pick another. Tick the ones you have checked.', answer: 'Answer', checked: 'Checked', forget: 'Clear the saved answers', forgot: 'Done. Every envelope asks its question again.' },
 };
 const MONTHS = {
   es: ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'],
@@ -279,6 +281,18 @@ async function tryAnswer(answer, quiet) {
   if (!quiet && !content) $('form').classList.add('shake');
 }
 
+// The private page with links to every envelope, for checking them without the stickers.
+function testPage(main) {
+  document.title = ui('test');
+  const said = el('p', { role: 'status' });
+  main.replaceChildren(el('h1', {}, ui('test')), el('p', { style: 'margin-top:16px' }, ui('test2')),
+    el('ol', { class: 'tests' }, ...gate.menu.map((m) => el('li', {},
+      el('a', { href: `${base}${m.n}/#${m.token}` }, el('b', {}, `${ui('env')} ${m.n}`), el('span', {}, t(m.title))),
+      el('div', {}, el('span', {}, `${ui('answer')}: ${t(m.answer)}`),
+        el('label', {}, el('input', { type: 'checkbox', checked: store.get(`checked-${m.n}`) === '1', onchange: (e) => store.set(`checked-${m.n}`, e.target.checked ? '1' : '') }), ui('checked')))))),
+    el('button', { class: 'again', type: 'button', onclick: () => { gate.menu.forEach((m) => store.del(`answer-${m.n}`)); said.textContent = ui('forgot'); } }, ui('forget')), said);
+}
+
 function render() {
   document.documentElement.lang = lang;
   document.querySelectorAll('.lang button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.lang === lang));
@@ -289,6 +303,7 @@ function render() {
       problem === 'offline' ? el('button', { class: 'btn', type: 'button', onclick: () => location.reload() }, ui('retry')) : null].filter(Boolean));
     return;
   }
+  if (gate.menu) return testPage(main);
   $('.env').textContent = `${ui('env')} ${page}`;
   document.title = t(gate.title);
   for (const [k, v] of Object.entries(gate.theme)) document.documentElement.style.setProperty(`--${k}`, v);
@@ -318,7 +333,7 @@ function render() {
     ...content.sections.map((s) => el('section', {}, s.city ? city(s) : s.h ? el('h2', {}, t(s.h)) : null, ...(t(s.p) || []).map((x) => el('p', {}, x)),
       s.steps ? el('ol', { class: 'manual' }, ...s.steps.map(step)) : null,
       s.media?.length ? el('div', { class: 'media' }, ...s.media.map(figure)) : null)),
-    el('p', { class: content.next.big ? 'note big' : 'note', 'data-credit': content.credits?.map((c) => `${t(c.label)}: ${credit(c)}`).join('; ') }, t(content.next)),
+    el('p', { class: content.next.big ? 'note big' : 'note' }, t(content.next)),
     el('button', { class: 'again', type: 'button', onclick: () => { store.del(`answer-${page}`); location.reload(); } }, ui('again')),
   ].filter(Boolean));
 }
