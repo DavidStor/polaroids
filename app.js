@@ -129,7 +129,7 @@ function moving(m) {
       v.stop = () => { v.onScreen = false; v.pause(); v.sound?.(false); };
       v.src = src;
       frame.replaceChildren(v);
-      if (m.sound) frame.append(soundButton(v));
+      if (m.sound) frame.closest('.reveal').after(soundButton(v));
       playing.observe(v);
     } catch { frame.replaceChildren(el('button', { class: 'btn', type: 'button', onclick: frame.load }, ui('failed'))); }
   };

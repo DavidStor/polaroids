@@ -120,7 +120,9 @@ section>p+.media{margin-top:22px}
 .tests li div{display:flex;justify-content:space-between;align-items:center;gap:12px;border-top:1px solid #e4dfd8;padding:4px 16px;font-size:16px;line-height:1.35}
 .tests label{flex:none;display:flex;align-items:center;gap:8px;min-height:48px;cursor:pointer}
 .tests input{flex:none;width:24px;height:24px;padding:0;accent-color:#0b3b46}
-/* The sound button on festival videos. */
-.sound{position:absolute;right:10px;bottom:10px;display:none;align-items:center;gap:6px;min-height:44px;padding:6px 14px 6px 10px;border:0;border-radius:99px;background:#fff;color:#26201c;font:600 16px Shantell,"Comic Sans MS",cursive;cursor:pointer}
-.shown .sound{display:flex}
+/* The sound button, under a festival video once it is revealed. */
+.sound{display:none;align-items:center;gap:8px;min-height:44px;margin:12px 0 0 6px;padding:6px 16px 6px 11px;border:2px solid currentColor;border-radius:99px;background:none;color:inherit;font:600 16px Shantell,"Comic Sans MS",cursive;cursor:pointer}
+.story .sound{margin-left:14px}
+.shown~.sound{display:flex}
 .sound svg{width:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.sound:focus-visible{outline-color:currentColor}
