@@ -139,7 +139,7 @@ function city(s) {
 function reveal(m, frame) {
   if (revealed.has(m.id)) return el('div', { class: 'reveal shown' }, frame);
   const label = ui(gate.look || 'tap');
-  const cover = el('button', { class: 'cover', type: 'button', 'aria-label': `${label}: ${t(m.caption)}`, onclick: (e) => {
+  const cover = el('button', { class: 'cover', type: 'button', 'aria-label': m.secret ? label : `${label}: ${t(m.caption)}`, onclick: (e) => {
     if (revealed.has(m.id)) return;
     revealed.add(m.id);
     wrap.classList.add('shown');
@@ -152,7 +152,7 @@ function reveal(m, frame) {
     } else cover.remove();
     frame.querySelector('video')?.start();
   } }, el('span', {}, label));
-  const wrap = el('div', { class: 'reveal' }, frame, cover);
+  const wrap = el('div', { class: `reveal${m.secret ? ' secret' : ''}` }, frame, cover);
   return wrap;
 }
 

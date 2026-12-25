@@ -113,3 +113,5 @@ section>p+.media{margin-top:22px}
 .city{position:relative;overflow:hidden;border-radius:14px;margin-bottom:18px}
 .city svg{display:block;width:100%;height:auto}
 .city h2{position:absolute;left:18px;top:14px;margin:0;font-size:clamp(32px,9.5vw,54px)}
+/* A guessing game: the caption waits for the tap. */
+.secret:not(.shown)~figcaption{visibility:hidden}
