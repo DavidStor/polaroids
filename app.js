@@ -13,12 +13,12 @@ const UI = {
   es: { env: 'Sobre', open: 'Abrir', day: 'Día', month: 'Mes', year: 'Año', number: 'Un número', text: 'Su respuesta', blank: 'Elijan', pickAll: 'Elijan una opción en cada espacio.', pick: 'Elijan una fecha completa.',
     scan: 'Esta página se abre con el sticker', scan2: 'Acerquen la parte de arriba del teléfono al sticker que está detrás de la polaroid y toquen el enlace que aparece.',
     badLink: 'El enlace parece incompleto. Escaneen el sticker otra vez.', offline: 'No se pudo cargar. Revisen la conexión a internet e intenten otra vez.', retry: 'Intentar otra vez',
-    photo: 'Aquí va una foto', video: 'Aquí va un video', play: 'Ver video', us: 'Caro y David', like: 'Me gusta', tap: 'Toquen para revelar', frost: 'Toquen para descongelar', loading: 'Cargando', failed: 'No se pudo cargar. Toquen para intentar otra vez.', again: 'Volver a ver la pregunta',
+    photo: 'Aquí va una foto', video: 'Aquí va un video', play: 'Ver video', listen: 'Activar sonido', mute: 'Quitar sonido', us: 'Caro y David', like: 'Me gusta', tap: 'Toquen para revelar', frost: 'Toquen para descongelar', loading: 'Cargando', failed: 'No se pudo cargar. Toquen para intentar otra vez.', again: 'Volver a ver la pregunta',
     test: 'Página de prueba', test2: 'Toquen un sobre para abrirlo y vuelvan atrás para elegir otro. Marquen los que ya revisaron.', answer: 'Respuesta', checked: 'Revisado', forget: 'Borrar las respuestas guardadas', forgot: 'Listo. Todos los sobres vuelven a hacer su pregunta.' },
   en: { env: 'Envelope', open: 'Open', day: 'Day', month: 'Month', year: 'Year', number: 'A number', text: 'Your answer', blank: 'Choose', pickAll: 'Please choose an option for each blank.', pick: 'Please choose a full date.',
     scan: 'This page opens with the sticker', scan2: 'Hold the top of your phone against the sticker on the back of the polaroid and tap the link that appears.',
     badLink: 'This link looks incomplete. Please scan the sticker again.', offline: 'This could not load. Check your internet connection and try again.', retry: 'Try again',
-    photo: 'A photo goes here', video: 'A video goes here', play: 'Play video', us: 'Caro and David', like: 'Like', tap: 'Tap to reveal', frost: 'Tap to defrost', loading: 'Loading', failed: 'This could not load. Tap to try again.', again: 'See the question again',
+    photo: 'A photo goes here', video: 'A video goes here', play: 'Play video', listen: 'Turn sound on', mute: 'Turn sound off', us: 'Caro and David', like: 'Like', tap: 'Tap to reveal', frost: 'Tap to defrost', loading: 'Loading', failed: 'This could not load. Tap to try again.', again: 'See the question again',
     test: 'Test page', test2: 'Tap an envelope to open it, then go back to pick another. Tick the ones you have checked.', answer: 'Answer', checked: 'Checked', forget: 'Clear the saved answers', forgot: 'Done. Every envelope asks its question again.' },
 };
 const MONTHS = {
@@ -99,6 +99,21 @@ const credit = (c) => `${c.by}, ${c.license}, ${c.url}`;
 const playing = new IntersectionObserver((entries) => {
   for (const { target, isIntersecting } of entries) if (isIntersecting) target.start(); else target.stop();
 }, { threshold: 0.1 });
+// Turns one video's sound on or off. Leaving the video turns it off, and only one plays aloud.
+const SPEAKER = 'M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z';
+function soundButton(v) {
+  const b = el('button', { class: 'sound', type: 'button', onclick: () => v.sound(v.muted) });
+  v.sound = (on) => {
+    if (on) document.querySelectorAll('.frame video').forEach((x) => x !== v && x.sound?.(false));
+    v.muted = !on;
+    b.innerHTML = icon(SPEAKER + (on ? 'M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11' : 'M16 9.5l5 5M21 9.5l-5 5'));
+    b.append(ui(on ? 'mute' : 'listen'));
+    if (on) v.play().catch(() => {});
+  };
+  v.sound(false);
+  return b;
+}
+
 function moving(m) {
   const frame = el('div', { class: 'frame', style: m.w ? `aspect-ratio:${m.w}/${m.h}` : null });
   frame.load = async () => {
@@ -111,9 +126,10 @@ function moving(m) {
       const v = el('video', { muted: true, loop: true, playsinline: true, 'webkit-playsinline': true, preload: 'auto', poster, 'aria-label': t(m.caption) });
       v.muted = v.defaultMuted = true;
       v.start = () => { v.onScreen = true; if (revealed.has(m.id)) v.play().catch(() => {}); };
-      v.stop = () => { v.onScreen = false; v.pause(); };
+      v.stop = () => { v.onScreen = false; v.pause(); v.sound?.(false); };
       v.src = src;
       frame.replaceChildren(v);
+      if (m.sound) frame.append(soundButton(v));
       playing.observe(v);
     } catch { frame.replaceChildren(el('button', { class: 'btn', type: 'button', onclick: frame.load }, ui('failed'))); }
   };
