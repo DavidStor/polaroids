@@ -154,7 +154,7 @@ const HEART = 'M12 20.5C5 15.5 2.5 12.3 2.5 8.7A4.9 4.9 0 0 1 12 6.7a4.9 4.9 0 0
 function post(m, picture) {
   const head = el('div', { class: 'who' }), bar = el('div', { class: 'bar' });
   head.innerHTML = `<i>${icon(HEART)}</i>`;
-  head.append(el('span', {}, el('b', {}, ui('us')), t(gate.caption)));
+  head.append(el('span', {}, el('b', {}, ui('us')), t(m.place || gate.caption)));
   const like = el('button', { type: 'button', 'aria-label': ui('like'), 'aria-pressed': String(liked.has(m.id)), onclick: () => {
     if (!liked.delete(m.id)) liked.add(m.id);
     like.setAttribute('aria-pressed', liked.has(m.id));
