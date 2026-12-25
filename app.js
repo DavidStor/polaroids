@@ -127,6 +127,14 @@ function step(s, i) {
   return el('li', {}, el('span', { class: 'num', 'aria-hidden': 'true' }, String(i + 1)), art, el('p', {}, t(s)));
 }
 
+// A city's drawing with its name on it.
+function city(s) {
+  const n = el('div', { class: 'city', style: `color:${s.city.ink}` });
+  n.innerHTML = s.city.art;
+  n.append(el('h2', {}, t(s.h)));
+  return n;
+}
+
 // Photos and videos start dark and undeveloped; a tap develops them.
 function reveal(m, frame) {
   if (revealed.has(m.id)) return el('div', { class: 'reveal shown' }, frame);
@@ -306,7 +314,7 @@ function render() {
   document.body.classList.add('open');
   main.append(...[
     el('h1', {}, t(gate.title)),
-    ...content.sections.map((s) => el('section', {}, s.h ? el('h2', {}, t(s.h)) : null, ...(t(s.p) || []).map((x) => el('p', {}, x)),
+    ...content.sections.map((s) => el('section', {}, s.city ? city(s) : s.h ? el('h2', {}, t(s.h)) : null, ...(t(s.p) || []).map((x) => el('p', {}, x)),
       s.steps ? el('ol', { class: 'manual' }, ...s.steps.map(step)) : null,
       s.media?.length ? el('div', { class: 'media' }, ...s.media.map(figure)) : null)),
     el('p', { class: 'note' }, t(content.next)),

@@ -110,3 +110,6 @@ section>p+.media{margin-top:22px}
 [data-look=frost] .polaroid .pic::after{content:"";position:absolute;inset:0;background:url(frost.webp) center/100% 100%;transition:opacity 2.4s ease}
 [data-look=frost] .open .polaroid .pic::after{opacity:0}
 [data-look=frost] .open .polaroid .pic>*{filter:none}
+.city{position:relative;overflow:hidden;border-radius:14px;margin-bottom:18px}
+.city svg{display:block;width:100%;height:auto}
+.city h2{position:absolute;left:18px;top:14px;margin:0;font-size:clamp(32px,9.5vw,54px)}
