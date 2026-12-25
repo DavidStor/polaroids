@@ -193,9 +193,9 @@ function figure(m) {
   if (m.kind === 'ticket') return ticket(m);
   if (m.look === 'story' && m.id) return story(m);
   if (m.look === 'post' && m.id) return post(m, reveal(m, m.kind === 'photo' ? photo(m.id, m.type, m.w, m.h, t(m.caption)) : moving(m)));
-  const caption = el('figcaption', {}, t(m.caption), m.credit ? credit(m.credit) : null);
+  const caption = el('figcaption', {}, t(m.caption)), source = m.credit ? { 'data-credit': `${m.credit.by}, ${m.credit.license}, ${m.credit.url}` } : {};
   if (!m.id) return el('figure', {}, el('div', { class: 'frame' }, el('div', { class: 'empty' }, ui(m.kind))), caption);
-  if (m.kind === 'photo') return el('figure', {}, reveal(m, photo(m.id, m.type, m.w, m.h, t(m.caption))), caption);
+  if (m.kind === 'photo') return el('figure', source, reveal(m, photo(m.id, m.type, m.w, m.h, t(m.caption))), caption);
   if (!m.player) return el('figure', {}, reveal(m, moving(m)), caption);
   const frame = m.poster ? photo(m.poster, 'image/jpeg', m.w, m.h, '') : el('div', { class: 'frame' });
   const play = el('button', { class: 'btn play', type: 'button', onclick: async () => {
