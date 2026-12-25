@@ -333,7 +333,7 @@ function render() {
     ...content.sections.map((s) => el('section', {}, s.city ? city(s) : s.h ? el('h2', {}, t(s.h)) : null, ...(t(s.p) || []).map((x) => el('p', {}, x)),
       s.steps ? el('ol', { class: 'manual' }, ...s.steps.map(step)) : null,
       s.media?.length ? el('div', { class: 'media' }, ...s.media.map(figure)) : null)),
-    el('p', { class: content.next.big ? 'note big' : 'note' }, t(content.next)),
+    el('p', { class: 'note' }, t(content.next)),
     el('button', { class: 'again', type: 'button', onclick: () => { store.del(`answer-${page}`); location.reload(); } }, ui('again')),
   ].filter(Boolean));
 }

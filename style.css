@@ -1,18 +1,17 @@
 @font-face{font-family:Shantell;src:url(fonts/shantell.woff2) format("woff2");font-weight:300 800;font-display:swap}
-@font-face{font-family:Figtree;src:url(fonts/figtree.woff2) format("woff2");font-weight:300 900;font-display:swap}
 :root{--bg:#0b3b46;--ink:#fff8e6;--accent:#ffd25e;--on-accent:#1d2a2e}
 *{box-sizing:border-box;min-width:0}
 html{background:var(--bg);-webkit-text-size-adjust:100%}
-body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:18px/1.6 Figtree,system-ui,sans-serif;overflow-x:hidden}
-h1,h2,.caption,.q{font-family:Shantell,"Comic Sans MS",cursive;line-height:1.15;text-wrap:balance}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:500 18px/1.6 Shantell,"Comic Sans MS",cursive;overflow-x:hidden}
+h1,h2,.caption,.q{line-height:1.15;text-wrap:balance}
 h1{font-size:clamp(32px,9vw,48px);font-weight:700;margin:0}
-h2{font-size:28px;font-weight:700;margin:0 0 10px}
-p{margin:0 0 14px}
+h2{font-size:29px;font-weight:700;margin:0 0 14px}
+p{margin:0 0 14px;text-wrap:pretty}
 [hidden]{display:none!important}
 header{display:flex;justify-content:space-between;align-items:center;gap:12px;max-width:640px;margin:auto;padding:14px 20px}
-.env{font-weight:600}
+.env{font-weight:600;white-space:nowrap}
 .lang{display:flex;border:2px solid var(--ink);border-radius:99px;overflow:hidden}
-.lang button{border:0;background:none;color:var(--ink);font:600 16px Figtree,system-ui,sans-serif;min-height:44px;padding:0 15px;cursor:pointer}
+.lang button{border:0;background:none;color:var(--ink);font:600 16px Shantell,"Comic Sans MS",cursive;min-height:44px;padding:0 clamp(9px,3.6vw,15px);cursor:pointer}
 .lang button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 main{max-width:640px;margin:auto;padding:6px 20px 64px}
 .polaroid{background:#fff;color:#26201c;width:min(100%,340px);margin:10px auto 30px;padding:14px 14px 0;border-radius:3px;rotate:-2.5deg;box-shadow:0 18px 40px #0005}
@@ -25,11 +24,11 @@ main{max-width:640px;margin:auto;padding:6px 20px 64px}
 .q{font-size:26px;font-weight:600;margin:0 0 18px}
 form{display:grid;gap:14px;max-width:400px;margin:auto}
 label{display:grid;gap:4px;font-size:16px;text-align:left}
-input,select{font:600 20px Figtree,system-ui,sans-serif;width:100%;height:56px;padding:0 12px;border:2px solid transparent;border-radius:12px;background:#fff;color:#26201c}
+input,select{font:600 20px Shantell,"Comic Sans MS",cursive;width:100%;height:56px;padding:0 12px;border:2px solid transparent;border-radius:12px;background:#fff;color:#26201c}
 input{text-align:center}
 .date{display:grid;grid-template-columns:.8fr 1.4fr 1fr;gap:8px}
 .date select{padding:0 6px}
-.btn{font:700 19px Figtree,system-ui,sans-serif;min-height:56px;padding:12px 18px;border:0;border-radius:12px;background:var(--accent);color:var(--on-accent);cursor:pointer}
+.btn{font:700 19px Shantell,"Comic Sans MS",cursive;min-height:56px;padding:12px 18px;border:0;border-radius:12px;background:var(--accent);color:var(--on-accent);cursor:pointer}
 .btn:disabled{opacity:.6}
 :focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 .hint{min-height:1.6em;margin:16px auto 0;max-width:400px;font-weight:600}
@@ -40,12 +39,11 @@ section{margin-top:44px}
 figure{margin:0;background:#fff;color:#26201c;padding:10px 10px 0;border-radius:3px}
 figure .frame{position:relative;display:grid;place-items:center;background:#e4dfd8;overflow:hidden;min-height:170px}
 figure img,figure video{display:block;width:100%;height:auto;max-height:80vh;object-fit:contain;background:#15110f}
-figcaption{font-family:Shantell,cursive;font-size:18px;line-height:1.35;padding:12px 6px 14px}
+figcaption{font-size:18px;line-height:1.35;text-wrap:pretty;padding:12px 6px 14px}
 .empty{padding:28px 20px;text-align:center;color:#5a514a;font-size:16px}
 .play{position:absolute;inset:0;margin:auto;width:max-content;height:max-content;max-width:90%}
-.note{font-size:16px;margin-top:48px;border-top:2px solid currentColor;padding-top:18px}
-.note.big{font:700 28px/1.25 Shantell,"Comic Sans MS",cursive;text-wrap:balance;padding-top:26px}
-.again{background:none;border:0;color:inherit;font:600 16px Figtree,system-ui,sans-serif;text-decoration:underline;padding:12px 0;min-height:44px;cursor:pointer}
+.note{font-size:25px;font-weight:700;line-height:1.3;white-space:pre-line;text-wrap:balance;margin-top:52px;border-top:2px solid currentColor;padding-top:26px}
+.again{background:none;border:0;color:inherit;font:600 16px Shantell,"Comic Sans MS",cursive;text-decoration:underline;padding:12px 0;min-height:44px;cursor:pointer}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 .blanks{line-height:2.1}
 .blanks select{display:inline-block;width:auto;height:48px;margin:0 4px;vertical-align:middle}
@@ -54,10 +52,11 @@ figcaption{font-family:Shantell,cursive;font-size:18px;line-height:1.35;padding:
 .pictures img{display:block;width:100%;aspect-ratio:1;object-fit:cover}
 small a{color:inherit}
 figure .frame[style]{min-height:0}
+figure .frame[style]>:is(img,video){max-height:none}
 .manual{list-style:none;margin:18px 0 0;padding:0;background:#fff;color:#111;border-radius:3px}
 .manual li{padding:16px 18px 18px}
 .manual li+li{border-top:4px solid #111}
-.manual .num{display:block;font:800 52px/1 Figtree,Verdana,sans-serif}
+.manual .num{display:block;font:800 52px/1 Shantell,"Comic Sans MS",cursive}
 .manual .art svg{display:block;width:100%;height:auto}
 .manual p{margin:10px 0 0}
 .reveal{position:relative;overflow:hidden;background:#15110f}
@@ -71,7 +70,7 @@ figure .frame[style]{min-height:0}
 section>p{font-size:20px;line-height:1.55}
 h2+p{margin-top:0}
 section>p+.media{margin-top:22px}
-.post{padding:0;border-radius:14px;overflow:hidden;font-family:Figtree,system-ui,sans-serif}
+.post{padding:0;border-radius:14px;overflow:hidden}
 .who{display:flex;align-items:center;gap:10px;padding:10px 12px;font-size:15px;line-height:1.3}
 .who b{display:block;font-size:16px}
 .who i{display:grid;place-items:center;width:42px;height:42px;border:3px solid #fff;border-radius:50%;background:#d6336c;outline:2px solid #e8590c}
@@ -82,12 +81,12 @@ section>p+.media{margin-top:22px}
 .bar button{padding:9px 10px;margin-right:-10px;border:0;background:none;cursor:pointer}
 .bar button[aria-pressed=true] svg{fill:#e0245e;stroke:#e0245e;animation:like .3s}
 @keyframes like{50%{scale:1.25}}
-.post figcaption{font:17px/1.45 Figtree,system-ui,sans-serif;padding:4px 14px 16px}
-.story{width:min(100%,380px);margin-inline:auto;padding:0;border-radius:18px;overflow:hidden;background:#0c0b1f;color:#fff;font-family:Figtree,system-ui,sans-serif}
+.post figcaption{padding:4px 14px 16px}
+.story{width:min(100%,380px);margin-inline:auto;padding:0;border-radius:18px;overflow:hidden;background:#0c0b1f;color:#fff}
 .track{height:4px;margin:12px 12px 0;border-radius:4px;background:#fff5;overflow:hidden}
 .track i{display:block;height:100%;background:#fff;scale:0 1;transform-origin:left}
 .story .who i{border-color:#0c0b1f}
-.story figcaption{font:18px/1.45 Figtree,system-ui,sans-serif;padding:14px 16px 18px}
+.story figcaption{padding:14px 16px 18px}
 .ticket{display:flex;background:#ff78b9;color:#1c1b4b}
 .ticket>div:first-child{flex:1;display:grid;gap:6px;padding:26px 10px 26px 22px;font-size:17px;font-weight:600;line-height:1.35}
 .ticket strong{font:700 34px/1.05 Shantell,cursive}
