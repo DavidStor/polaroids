@@ -85,3 +85,28 @@ section>p+.media{margin-top:22px}
 .bar button[aria-pressed=true] svg{fill:#e0245e;stroke:#e0245e;animation:like .3s}
 @keyframes like{50%{scale:1.25}}
 .post figcaption{font:17px/1.45 Figtree,system-ui,sans-serif;padding:4px 14px 16px}
+.story{width:min(100%,380px);margin-inline:auto;padding:0;border-radius:18px;overflow:hidden;background:#0c0b1f;color:#fff;font-family:Figtree,system-ui,sans-serif}
+.track{height:4px;margin:12px 12px 0;border-radius:4px;background:#fff5;overflow:hidden}
+.track i{display:block;height:100%;background:#fff;scale:0 1;transform-origin:left}
+.story .who i{border-color:#0c0b1f}
+.story figcaption{font:18px/1.45 Figtree,system-ui,sans-serif;padding:14px 16px 18px}
+.ticket{display:flex;background:#ff78b9;color:#1c1b4b}
+.ticket>div:first-child{flex:1;display:grid;gap:6px;padding:26px 10px 26px 22px;font-size:17px;font-weight:600;line-height:1.35}
+.ticket strong{font:700 34px/1.05 Shantell,cursive}
+.stub{display:grid;place-items:center;width:84px;border-left:4px dashed #1c1b4b}
+.stub svg{width:46px;fill:none;stroke:#1c1b4b;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.reveal:has(.ticket){border-radius:14px}
+.reveal .ticket{filter:blur(12px);transition:filter 1.6s ease}
+.shown .ticket{filter:none}
+@property --melt{syntax:"<length>";inherits:false;initial-value:0px}
+[data-look=frost] .reveal:not(.shown) .frame>:is(img,video){filter:blur(12px) saturate(.75) brightness(1.1)}
+[data-look=frost] .cover{background:url(frost.webp) center/100% 100%}
+[data-look=frost] .cover span{border-radius:12px;box-shadow:0 2px 14px #1c1b4b55;transition:opacity .3s}
+.melt{pointer-events:none;-webkit-mask:radial-gradient(circle at var(--x,50%) var(--y,50%),#0000 var(--melt),#000 calc(var(--melt) + 90px));mask:radial-gradient(circle at var(--x,50%) var(--y,50%),#0000 var(--melt),#000 calc(var(--melt) + 90px));animation:melt 1.6s ease-in forwards}
+.melt span{opacity:0}
+@keyframes melt{70%{opacity:1}to{--melt:900px;opacity:0}}
+[data-look=frost] .polaroid .pic{position:relative}
+[data-look=frost] .polaroid .pic>*{filter:blur(9px) saturate(.75)}
+[data-look=frost] .polaroid .pic::after{content:"";position:absolute;inset:0;background:url(frost.webp) center/100% 100%;transition:opacity 2.4s ease}
+[data-look=frost] .open .polaroid .pic::after{opacity:0}
+[data-look=frost] .open .polaroid .pic>*{filter:none}

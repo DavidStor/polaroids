@@ -13,11 +13,11 @@ const UI = {
   es: { env: 'Sobre', open: 'Abrir', day: 'Día', month: 'Mes', year: 'Año', number: 'Un número', text: 'Su respuesta', blank: 'Elijan', pickAll: 'Elijan una opción en cada espacio.', by: 'Foto', pick: 'Elijan una fecha completa.',
     scan: 'Esta página se abre con el sticker', scan2: 'Acerquen la parte de arriba del teléfono al sticker que está detrás de la polaroid y toquen el enlace que aparece.',
     badLink: 'El enlace parece incompleto. Escaneen el sticker otra vez.', offline: 'No se pudo cargar. Revisen la conexión a internet e intenten otra vez.', retry: 'Intentar otra vez',
-    photo: 'Aquí va una foto', video: 'Aquí va un video', play: 'Ver video', us: 'Caro y David', like: 'Me gusta', tap: 'Toquen para revelar', loading: 'Cargando', failed: 'No se pudo cargar. Toquen para intentar otra vez.', again: 'Volver a ver la pregunta' },
+    photo: 'Aquí va una foto', video: 'Aquí va un video', play: 'Ver video', us: 'Caro y David', like: 'Me gusta', tap: 'Toquen para revelar', frost: 'Toquen para descongelar', loading: 'Cargando', failed: 'No se pudo cargar. Toquen para intentar otra vez.', again: 'Volver a ver la pregunta' },
   en: { env: 'Envelope', open: 'Open', day: 'Day', month: 'Month', year: 'Year', number: 'A number', text: 'Your answer', blank: 'Choose', pickAll: 'Please choose an option for each blank.', by: 'Photo', pick: 'Please choose a full date.',
     scan: 'This page opens with the sticker', scan2: 'Hold the top of your phone against the sticker on the back of the polaroid and tap the link that appears.',
     badLink: 'This link looks incomplete. Please scan the sticker again.', offline: 'This could not load. Check your internet connection and try again.', retry: 'Try again',
-    photo: 'A photo goes here', video: 'A video goes here', play: 'Play video', us: 'Caro and David', like: 'Like', tap: 'Tap to reveal', loading: 'Loading', failed: 'This could not load. Tap to try again.', again: 'See the question again' },
+    photo: 'A photo goes here', video: 'A video goes here', play: 'Play video', us: 'Caro and David', like: 'Like', tap: 'Tap to reveal', frost: 'Tap to defrost', loading: 'Loading', failed: 'This could not load. Tap to try again.', again: 'See the question again' },
 };
 const MONTHS = {
   es: ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'],
@@ -130,12 +130,20 @@ function step(s, i) {
 // Photos and videos start dark and undeveloped; a tap develops them.
 function reveal(m, frame) {
   if (revealed.has(m.id)) return el('div', { class: 'reveal shown' }, frame);
-  const cover = el('button', { class: 'cover', type: 'button', 'aria-label': `${ui('tap')}: ${t(m.caption)}`, onclick: () => {
+  const label = ui(gate.look || 'tap');
+  const cover = el('button', { class: 'cover', type: 'button', 'aria-label': `${label}: ${t(m.caption)}`, onclick: (e) => {
+    if (revealed.has(m.id)) return;
     revealed.add(m.id);
     wrap.classList.add('shown');
-    cover.remove();
+    if (gate.look === 'frost') {
+      // The ice melts outwards from the finger.
+      const box = cover.getBoundingClientRect();
+      if (e.detail) { cover.style.setProperty('--x', `${e.clientX - box.left}px`); cover.style.setProperty('--y', `${e.clientY - box.top}px`); }
+      cover.classList.add('melt');
+      setTimeout(() => cover.remove(), 1700);
+    } else cover.remove();
     frame.querySelector('video')?.start();
-  } }, el('span', {}, ui('tap')));
+  } }, el('span', {}, label));
   const wrap = el('div', { class: 'reveal' }, frame, cover);
   return wrap;
 }
@@ -157,7 +165,25 @@ function post(m, picture) {
   return el('figure', { class: 'post' }, head, picture, bar, el('figcaption', {}, el('b', {}, ui('us')), ` ${t(m.caption)}`));
 }
 
+// An upright video shown as a phone story, with a bar that follows the video.
+function story(m) {
+  const bar = el('i'), frame = moving(m);
+  frame.addEventListener('timeupdate', ({ target: v }) => { bar.style.scale = `${v.currentTime / v.duration || 0} 1`; }, true);
+  const head = el('div', { class: 'who' });
+  head.innerHTML = `<i>${icon(HEART)}</i>`;
+  head.append(el('b', {}, ui('us')));
+  return el('figure', { class: 'story' }, el('div', { class: 'track' }, bar), head, reveal(m, frame), el('figcaption', {}, t(m.caption)));
+}
+const FLAKE = 'M12 2v20M3.3 7l17.4 10M20.7 7 3.3 17M9.5 3.5 12 6l2.5-2.5M9.5 20.5 12 18l2.5 2.5M3.5 10.5 7 9.5 6 6M20.5 13.5l-3.5 1 1 3.5M20.5 10.5 17 9.5 18 6M3.5 13.5l3.5 1L6 18';
+function ticket(m) {
+  const stub = el('div', { class: 'stub' });
+  stub.innerHTML = icon(FLAKE);
+  return el('div', {}, reveal(m, el('div', { class: 'ticket' }, el('div', {}, el('span', {}, t(m.top)), el('strong', {}, t(m.main)), el('span', {}, t(m.small))), stub)));
+}
+
 function figure(m) {
+  if (m.kind === 'ticket') return ticket(m);
+  if (m.look === 'story' && m.id) return story(m);
   if (m.look === 'post' && m.id) return post(m, reveal(m, m.kind === 'photo' ? photo(m.id, m.type, m.w, m.h, t(m.caption)) : moving(m)));
   const caption = el('figcaption', {}, t(m.caption), m.credit ? credit(m.credit) : null);
   if (!m.id) return el('figure', {}, el('div', { class: 'frame' }, el('div', { class: 'empty' }, ui(m.kind))), caption);
@@ -258,6 +284,7 @@ function render() {
   document.title = t(gate.title);
   for (const [k, v] of Object.entries(gate.theme)) document.documentElement.style.setProperty(`--${k}`, v);
   $('meta[name=theme-color]').content = gate.theme.bg;
+  if (gate.look) document.documentElement.dataset.look = gate.look;
 
   let pol = $('.polaroid');
   if (!pol) {
